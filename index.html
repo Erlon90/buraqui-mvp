@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#1c2528" />
+    <meta
+      name="description"
+      content="Demonstração do Buraqui, painel de zeladoria urbana com registro fotográfico de buracos em Vila Velha."
+    />
+    <title>Buraqui · Painel de zeladoria</title>
+    <link rel="icon" href="./assets/brand.svg" />
+    <link rel="stylesheet" href="./assets/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script defer src="./assets/leaflet/leaflet.js"></script>
+    <script defer src="./assets/leaflet/leaflet-heat.js"></script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="top-inner">
+        <a class="brand" href="#painel" aria-label="Buraqui, painel"
+          ><img src="./assets/brand.svg" alt="" />Buraqui</a
+        >
+        <nav aria-label="Principal">
+          <a href="#painel" data-nav="painel"
+            ><i data-icon="layout-dashboard"></i>Painel</a
+          >
+          <a href="#ocorrencias" data-nav="ocorrencias"
+            ><i data-icon="clipboard-list"></i>Ocorrências</a
+          >
+          <a href="#mapa" data-nav="mapa"><i data-icon="map"></i>Mapa</a>
+        </nav>
+        <span class="demo"><b></b>Modo demonstração</span>
+      </div>
+    </header>
+    <main>
+      <div class="page-head">
+        <div>
+          <div class="location"><i data-icon="map-pin"></i> VILA VELHA, ES</div>
+          <h1 id="page-title">Painel de zeladoria</h1>
+          <p id="page-caption">
+            Visão geral das ocorrências de buracos em vias públicas.
+          </p>
+        </div>
+        <div class="date">
+          <i data-icon="calendar-days"></i><span id="today"></span>
+        </div>
+      </div>
+      <p hidden role="alert" id="storage-warning"></p>
+      <section id="metrics" aria-label="Indicadores das ocorrências"></section>
+      <div class="workspace">
+        <section id="map-card" class="panel">
+          <div class="panel-head">
+            <h2><i data-icon="map"></i>Mapa de ocorrências</h2>
+            <button class="secondary" id="heat" aria-pressed="false">
+              Mapa de calor</button
+            ><a
+              class="square"
+              href="#mapa"
+              id="expand-map"
+              title="Ampliar mapa"
+              aria-label="Ampliar mapa"
+              ><i data-icon="maximize-2"></i
+            ></a>
+          </div>
+          <div class="map-wrap">
+            <div id="map" aria-label="Mapa de ocorrências em Vila Velha"></div>
+            <div class="map-tools">
+              <button id="zoom-in" class="square" aria-label="Aproximar mapa">
+                <i data-icon="plus"></i></button
+              ><button id="zoom-out" class="square" aria-label="Afastar mapa">
+                <i data-icon="minus"></i></button
+              ><button
+                id="recenter"
+                class="square"
+                aria-label="Centralizar mapa"
+              >
+                <i data-icon="locate-fixed"></i>
+              </button>
+            </div>
+          </div>
+          <div id="legend" aria-label="Filtrar marcadores por situação"></div>
+        </section>
+        <section id="report-card">
+          <div
+            class="camera-picture"
+            role="img"
+            aria-label="Exemplo de buraco no asfalto visto pelo enquadramento de uma câmera"
+          >
+            <span class="photo-caption"
+              ><i data-icon="scan-line"></i> FOTO DE EXEMPLO</span
+            >
+            <div class="focus-frame"><i></i><i></i><i></i><i></i><b>+</b></div>
+          </div>
+          <div class="report-copy">
+            <h2>Encontrou um buraco?</h2>
+            <p>
+              Registre uma foto da via para identificar o problema e marcar a
+              ocorrência no mapa.
+            </p>
+            <button class="primary" data-report>
+              <i data-icon="camera"></i>Registrar ocorrência<i
+                data-icon="arrow-right"
+              ></i>
+            </button>
+          </div>
+        </section>
+      </div>
+      <section id="records-card" class="panel">
+        <div class="panel-head">
+          <h2>
+            <i data-icon="clipboard-list"></i
+            ><span id="list-title">Ocorrências recentes</span>
+          </h2>
+          <a id="see-all" class="text-link" href="#ocorrencias"
+            >Ver todas <i data-icon="arrow-right"></i></a
+          ><button class="primary compact" data-report id="list-add">
+            <i data-icon="plus"></i>Nova ocorrência
+          </button>
+        </div>
+        <div id="filters" hidden>
+          <label class="search"
+            ><i data-icon="search"></i
+            ><input
+              id="search"
+              type="search"
+              placeholder="Buscar por rua ou protocolo"
+              aria-label="Buscar por rua ou protocolo" /></label
+          ><select
+            id="status-filter"
+            aria-label="Filtrar ocorrências por status"
+          ></select
+          ><select id="export" aria-label="Exportar registros filtrados">
+            <option value="">Exportar registros</option>
+            <option value="csv">Baixar CSV</option>
+            <option value="json">Baixar JSON</option>
+          </select>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Protocolo</th>
+                <th>Localização</th>
+                <th>Status</th>
+                <th>Registro</th>
+                <th><span class="sr">Detalhes</span></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <p id="empty" hidden>Nenhuma ocorrência encontrada.</p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <span>Buraqui <b> / </b> Zeladoria urbana</span
+      ><span>Projeto acadêmico · UVV</span>
+    </footer>
+    <dialog id="dialog" aria-labelledby="dialog-title">
+      <button class="square close" aria-label="Fechar">
+        <i data-icon="x"></i>
+      </button>
+      <div id="dialog-body"></div>
+    </dialog>
+    <div id="toast" role="status"></div>
+    <noscript>Ative o JavaScript para usar o painel de ocorrências.</noscript>
+  </body>
+</html>
