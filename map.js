@@ -21,7 +21,7 @@ const labels = [
   ["Oceano Atlântico", -20.3504, -40.2825],
 ];
 
-export function setupMap(onOpen, icon) {
+export function setupMap(onOpen, icon, onOpenDraft) {
   const map = L.map("map", {
     zoomControl: false,
     scrollWheelZoom: false,
@@ -59,6 +59,7 @@ export function setupMap(onOpen, icon) {
   });
   let density = false;
   let items = [];
+  let pendingDrafts = [];
   let selected = null;
   function redraw() {
     markers.clearLayers();
@@ -87,6 +88,25 @@ export function setupMap(onOpen, icon) {
       })
         .on("click", () => onOpen(row.id))
         .addTo(markers);
+    }
+    if (!density && selected === null) {
+      for (const draft of pendingDrafts) {
+        const [street, , lat, lon] = places[draft.place];
+        const title = "Toque rápido · " + street + " (clique para completar)";
+        L.marker([lat, lon], {
+          title,
+          alt: title,
+          zIndexOffset: 500,
+          icon: L.divIcon({
+            className: "marker marker-draft",
+            iconSize: [26, 32],
+            iconAnchor: [13, 31],
+            html: "<span>" + icon("zap") + "</span>",
+          }),
+        })
+          .on("click", () => onOpenDraft?.(draft.id))
+          .addTo(markers);
+      }
     }
     heat.setLatLngs(points);
     document.querySelectorAll("#legend button").forEach((el, i) => {
@@ -134,8 +154,9 @@ export function setupMap(onOpen, icon) {
   resize.observe(document.getElementById("map"));
   home();
   return {
-    update(rows) {
+    update(rows, drafts = []) {
       items = rows;
+      pendingDrafts = drafts;
       redraw();
     },
     showDensity,

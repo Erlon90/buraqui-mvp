@@ -96,17 +96,40 @@
           <div class="report-copy">
             <h2>Encontrou um buraco?</h2>
             <p>
-              Registre uma foto da via para identificar o problema e marcar a
-              ocorrência no mapa.
+              Registre por foto, salve o local com um toque rápido para
+              completar depois ou use comando de voz.
             </p>
-            <button class="primary" data-report>
-              <i data-icon="camera"></i>Registrar ocorrência<i
+            <button type="button" class="primary" data-report="foto">
+              <i data-icon="camera"></i>Registrar com foto<i
                 data-icon="arrow-right"
               ></i>
             </button>
+            <div class="report-actions">
+              <button type="button" class="ghost-dark" data-quick-tap>
+                <i data-icon="zap"></i>Toque rápido
+              </button>
+              <button type="button" class="ghost-dark" data-voice-report>
+                <i data-icon="mic"></i>Por voz
+              </button>
+            </div>
           </div>
         </section>
       </div>
+      <section id="drafts-card" class="panel" hidden aria-labelledby="drafts-heading">
+        <div class="panel-head">
+          <div>
+            <h2 id="drafts-heading">
+              <i data-icon="zap"></i>Locais salvos por toque rápido
+              <span class="draft-count" id="draft-count">0</span>
+            </h2>
+            <p class="panel-sub">
+              Pontos capturados em 1 toque. Complete o cadastro quando estiver
+              em segurança.
+            </p>
+          </div>
+        </div>
+        <ul id="drafts-list" class="drafts-list"></ul>
+      </section>
       <section id="records-card" class="panel">
         <div class="panel-head">
           <h2>
@@ -115,7 +138,7 @@
           </h2>
           <a id="see-all" class="text-link" href="#ocorrencias"
             >Ver todas <i data-icon="arrow-right"></i></a
-          ><button class="primary compact" data-report id="list-add">
+          ><button type="button" class="primary compact" data-report="chooser" id="list-add">
             <i data-icon="plus"></i>Nova ocorrência
           </button>
         </div>
@@ -158,8 +181,8 @@
       <span>Buraqui <b> / </b> Zeladoria urbana</span
       ><span>Projeto acadêmico · UVV</span>
     </footer>
-    <dialog id="dialog" aria-labelledby="dialog-title">
-      <button class="square close" aria-label="Fechar">
+    <dialog id="dialog" closedby="any" aria-labelledby="dialog-title">
+      <button type="button" class="square close" aria-label="Fechar">
         <i data-icon="x"></i>
       </button>
       <div id="dialog-body"></div>

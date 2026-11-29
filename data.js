@@ -4,6 +4,19 @@ export const statuses = [
   { name: "Concluído", color: "#3b956d", icon: "circle-check", style: "done" },
 ];
 
+export const channels = {
+  foto: { name: "Foto", icon: "camera" },
+  toque: { name: "Toque rápido", icon: "zap" },
+  voz: { name: "Comando de voz", icon: "mic" },
+};
+
+// Frase e ponto fixo (Rua 15 de Novembro, Centro) usados na demonstração de voz.
+export const voiceSample = {
+  phrase:
+    "Reportar buraco na faixa da direita da Rua 15 de Novembro, no Centro.",
+  place: 13,
+};
+
 // Pontos fixos sobre ruas do OpenStreetMap. O primeiro fica livre na primeira apresentação.
 export const places = [
   ["Rua Ceará", "Praia da Costa", -20.340164, -40.287856],
@@ -38,21 +51,30 @@ function seed() {
     created: now - age * 3600000,
     reports: 1 + (i % 3),
     photo: "",
+    channel: "foto",
+    note: "",
     updated: now - age * 3600000,
   }));
 }
 
 let db;
 let memory;
+let draftMemory;
 export async function openRecords() {
   try {
     db = await new Promise((resolve, reject) => {
-      const request = indexedDB.open("buraqui-painel-v1", 1);
+      const request = indexedDB.open("buraqui-painel-v1", 2);
       request.onupgradeneeded = () => {
-        const store = request.result.createObjectStore("reports", {
-          keyPath: "id",
-        });
-        seed().forEach((item) => store.add(item));
+        const database = request.result;
+        if (!database.objectStoreNames.contains("reports")) {
+          const store = database.createObjectStore("reports", {
+            keyPath: "id",
+          });
+          seed().forEach((item) => store.add(item));
+        }
+        if (!database.objectStoreNames.contains("drafts")) {
+          database.createObjectStore("drafts", { keyPath: "id" });
+        }
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
@@ -60,6 +82,7 @@ export async function openRecords() {
     return true;
   } catch {
     memory = seed();
+    draftMemory = [];
     return false;
   }
 }
@@ -97,6 +120,48 @@ export function records(change) {
   });
 }
 
+export function drafts() {
+  if (draftMemory) return Promise.resolve(draftMemory.slice());
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("drafts", "readonly");
+    const request = tx.objectStore("drafts").getAll();
+    request.onsuccess = () => resolve(request.result);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+export function saveDraft(place) {
+  const now = Date.now();
+  const draft = {
+    id: now * 1000 + Math.floor(Math.random() * 1000),
+    place,
+    created: now,
+  };
+  if (draftMemory) {
+    draftMemory = [draft, ...draftMemory];
+    return Promise.resolve(draft);
+  }
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("drafts", "readwrite");
+    tx.objectStore("drafts").put(draft);
+    tx.oncomplete = () => resolve(draft);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+export function removeDraft(id) {
+  if (draftMemory) {
+    draftMemory = draftMemory.filter((item) => item.id !== id);
+    return Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("drafts", "readwrite");
+    tx.objectStore("drafts").delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
 function distance(a, b) {
   const rad = Math.PI / 180;
   const dLat = (a[2] - b[2]) * rad;
@@ -107,7 +172,9 @@ function distance(a, b) {
   return 12742000 * Math.asin(Math.sqrt(h));
 }
 
-export function register(place, photo) {
+export function register(place, photo = "", meta = {}) {
+  const channel = meta.channel || "foto";
+  const note = (meta.note || "").trim();
   return records((items) => {
     const match = items.find(
       (item) =>
@@ -115,7 +182,14 @@ export function register(place, photo) {
     );
     const now = Date.now();
     if (match)
-      return { ...match, photo, reports: match.reports + 1, updated: now };
+      return {
+        ...match,
+        photo: photo || match.photo || "",
+        note: note || match.note || "",
+        channel: match.channel || "foto",
+        reports: match.reports + 1,
+        updated: now,
+      };
     return {
       id: Math.max(1000, ...items.map((item) => item.id)) + 1,
       place,
@@ -124,6 +198,8 @@ export function register(place, photo) {
       updated: now,
       reports: 1,
       photo,
+      channel,
+      note,
     };
   });
 }
